@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#EB344E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Vesta</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Arial, sans-serif; }
+  body { background: #F4D9E2; color: #3A1220; }
+
+  button, input, select, textarea { font-family: inherit; font-size: 16px; }
+
+  /* ---------- LOGIN ---------- */
+  #login {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(160deg, #FFF6F9 0%, #FFD6E7 100%);
+    overflow-y: auto;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 30px 24px;
+    text-align: center;
+  }
+  #login.oculto { display: none; }
+
+  .logo {
+    display: block; width: 80px; height: 80px; margin-bottom: 20px;
+    border-radius: 22px; object-fit: cover;
+    box-shadow: 0 20px 40px -18px rgba(235,52,78,.55);
+  }
+  #login h1 { font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-bottom: 6px; }
+  #login h1 span {
+    background: linear-gradient(90deg, #EB344E, #F792AA);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #login p { font-size: 14px; color: #7A4A54; margin-bottom: 28px; line-height: 1.5; }
+
+  .campo { width: 100%; max-width: 340px; text-align: left; margin-bottom: 16px; }
+  .campo label {
+    display: block; font-size: 11px; font-weight: 800; color: #7A4A54;
+    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 7px;
+  }
+  .campo input {
+    width: 100%; padding: 15px 16px; border-radius: 16px;
+    border: 1.5px solid #F4D9E2; background: #fff; color: #3A1220;
+    outline: none; font-size: 16px;
+  }
+  .campo input::placeholder { color: #B8949F; opacity: 1; }
+  .campo input:focus { border-color: #EB344E; }
+
+  .avatares {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    width: 100%; max-width: 340px; margin-bottom: 24px;
+  }
+  .avatares button {
+    aspect-ratio: 1; border-radius: 14px;
+    border: 1.5px solid #F4D9E2; background: #fff;
+    font-size: 24px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .avatares button.sel {
+    border-color: #EB344E; background: #FFD6E7;
+    transform: scale(1.06);
+    box-shadow: 0 8px 18px -8px rgba(109,94,252,.6);
+  }
+
+  #btnEntrar {
+    width: 100%; max-width: 340px; padding: 16px; border: 0;
+    border-radius: 16px; font-size: 15px; font-weight: 800; color: #fff;
+    background: linear-gradient(90deg, #EB344E, #F792AA);
+    box-shadow: 0 14px 28px -14px rgba(109,94,252,.95);
+    cursor: pointer;
+  }
+  #btnEntrar:active { transform: scale(.98); }
+
+  #loginMsg {
+    margin-top: 14px; font-size: 13px; color: #D31333;
+    font-weight: 600; min-height: 18px;
+  }
+
+  /* ---------- APP ---------- */
+  #app { position: relative; display: none; width: min(100%, 430px); height: 100%; flex-direction: column; margin: 0 auto; background: #FFF6F9; }
+  #app.visible { display: flex; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px 10px; flex: 0 0 auto;
+  }
+  header .marca { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 20px; letter-spacing: -.5px; }
+  header .marca span {
+    background: linear-gradient(90deg, #EB344E, #F792AA);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .marca img { width: 32px; height: 32px; border-radius: 11px; object-fit: cover; flex-shrink: 0; }
+  #btnPerfil {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1.5px solid #F4D9E2; background: #fff;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+  /* ---------- VISTAS ---------- */
+  .vista { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .vista.activa { display: flex; }
+
+  /* Descubrir */
+  #vista-descubrir { position: relative; }
+  .modos-descubrir { display: flex; gap: 8px; padding: 7px 18px 4px; flex: 0 0 auto; }
+  .modos-descubrir button {
+    flex: 1; min-height: 38px; border: 1px solid #F4D9E2; border-radius: 10px;
+    background: #fff; color: #7A4A54; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .modos-descubrir button[aria-pressed="true"] { border-color: #EB344E; background: #FFD6E7; color: #3A1220; }
+  .resumen-descubrir { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px 8px; flex: 0 0 auto; }
+  .pista { flex: 1; text-align: left; font-size: 12px; font-weight: 700; color: #7A4A54; }
+  .btn-filtros { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; min-height: 34px; padding: 6px 12px; border: 1px solid #F4D9E2; border-radius: 999px; background: #FFF6F9; color: #3A1220; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .btn-filtros.activo, .btn-filtros[aria-expanded="true"] { background: #FFD6E7; }
+  .filtros-backdrop { position: absolute; inset: 0; z-index: 1199; width: 100%; height: 100%; border: 0; background: rgba(58,18,32,.32); cursor: default; }
+  .panel-filtros { position: absolute; top: 115px; left: 12px; right: 12px; z-index: 1200; max-height: calc(100% - 127px); overflow-y: auto; padding: 16px; border: 1px solid #F4D9E2; border-radius: 18px; background: #FFF6F9; box-shadow: 0 10px 24px -18px rgba(30,20,80,.5); }
+  .filtros-backdrop[hidden], .panel-filtros[hidden] { display: none; }
+  .panel-filtros-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .panel-filtros-cabecera h2 { color: #3A1220; font-size: 15px; font-weight: 850; }
+  .panel-filtros-cabecera button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #F4D9E2; border-radius: 50%; background: #fff; color: #3A1220; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .filtros-descubrir { display: grid; grid-template-columns: 1fr; gap: 10px; width: 100%; }
+  .filtro-distancia-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+  .busqueda-zona, .filtro-presupuesto, .filtro-mapa { display: flex; flex-direction: column; gap: 4px; color: #7A4A54; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+  .busqueda-zona input, .filtros-descubrir select { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #F4D9E2; border-radius: 9px; background: #fff; color: #3A1220; font-size: 14px; text-transform: none; }
+  .filtro-presupuesto { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .filtro-presupuesto input { grid-column: 1 / -1; width: 100%; accent-color: #EB344E; }
+  .filtro-presupuesto output { color: #EB344E; font-size: 11px; }
+  .filtros-descubrir button, .acciones-filtros button { width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid #F4D9E2; border-radius: 10px; background: #fff; color: #3A1220; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .filtros-descubrir button:active, .acciones-filtros button:active { background: #FFD6E7; }
+  .acciones-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .acciones-filtros #btnVerResultados { border: 0; background: linear-gradient(90deg, #EB344E, #F792AA); color: #fff; }
+  #vista-descubrir.modo-mapa #pila, #vista-descubrir.modo-mapa #acciones { display: none !important; }
+  #vista-descubrir.modo-mapa #vacio { display: none !important; }
+  .mapa-explorar { display: none; flex: 1; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 0 12px 12px; overflow-x: hidden; overflow-y: auto; }
+  #vista-descubrir.modo-mapa .mapa-explorar { display: flex; }
+  .mapa-marco { position: relative; flex: 0 0 360px; width: 100%; height: 360px; }
+  #mapa { height: 360px; min-height: 360px; width: 100%; border: 1px solid #F4D9E2; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 20px -16px rgba(30,20,80,.5); z-index: 0; }
+  .btn-centrar-mapa { position: absolute; top: 10px; right: 10px; z-index: 450; width: auto !important; min-height: 34px !important; padding: 7px 10px !important; border: 1px solid #F4D9E2 !important; border-radius: 999px !important; background: #FFF6F9 !important; color: #3A1220 !important; box-shadow: 0 4px 12px rgba(58,18,32,.16); font-size: 11px !important; font-weight: 800; cursor: pointer; }
+  #mapa .leaflet-tile-pane { filter: saturate(0.75) brightness(1.04); }
+  #mapaResultados { display: flex; flex: 0 0 auto; flex-direction: column; gap: 10px; min-height: 0; padding: 2px; overflow-x: hidden; }
+  .resultado-mapa { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 1px solid #F4D9E2; border-radius: 18px; background: #FFF6F9; box-shadow: 0 8px 20px -16px rgba(30,20,80,.5); text-align: left; cursor: pointer; }
+  .resultado-mapa:active { background: #FFD6E7; }
+  .resultado-mapa .resultado-emoji { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; border-radius: 12px; background: #FFD6E7; font-size: 22px; }
+  .resultado-mapa .resultado-info { flex: 1; min-width: 0; }
+  .resultado-mapa strong, .resultado-mapa span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .resultado-mapa strong { font-size: 12px; }
+  .resultado-mapa span { margin-top: 3px; color: #7A4A54; font-size: 10px; }
+  .resultado-mapa .resultado-precio { flex: 0 0 auto; color: #EB344E; font-size: 12px; font-weight: 850; }
+  .mapa-sin-resultados { padding: 16px; border-radius: 14px; background: #FFF6F9; color: #7A4A54; font-size: 12px; text-align: center; }
+  .vesta-marker-icon { border: 0; background: transparent; }
+  .vesta-cluster-icon { border: 0; background: transparent; }
+  .vesta-cluster-icon span { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid #fff; border-radius: 50%; background: #EB344E; color: #fff; box-shadow: 0 4px 12px rgba(58,18,32,.25); font-size: 12px; font-weight: 850; }
+  .vesta-price-marker { display: inline-block; padding: 6px 9px; border: 2px solid #fff; border-radius: 999px; background: #EB344E; color: #fff; box-shadow: 0 4px 12px rgba(58,18,32,.25); font: 800 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; white-space: nowrap; transition: background .15s, transform .15s; }
+  .vesta-price-marker.seleccionado { background: #3A1220; transform: scale(1.08); }
+  #mapa .leaflet-popup-content-wrapper { border-radius: 18px; background: #FFF6F9; color: #3A1220; box-shadow: 0 12px 30px -14px rgba(30,20,80,.5); }
+  #mapa .leaflet-popup-tip { background: #FFF6F9; }
+  #mapa .leaflet-popup-content { margin: 13px 15px; }
+  .vesta-popup { min-width: 210px; color: #3A1220; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  .vesta-popup-cabecera { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+  .vesta-popup-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; background: #FFD6E7; font-size: 21px; }
+  .vesta-popup h3 { margin: 0; color: #3A1220; font-size: 13px; line-height: 1.3; }
+  .vesta-popup p { margin: 4px 0; color: #7A4A54; font-size: 11px; line-height: 1.4; }
+  .vesta-popup-precio { color: #EB344E !important; font-size: 14px !important; font-weight: 850; }
+  .vesta-popup button { width: 100%; margin-top: 8px; padding: 9px 10px; border: 0; border-radius: 9px; background: linear-gradient(90deg, #EB344E, #F792AA); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
+  #pila { position: relative; flex: 1; min-height: 0; margin: 0 0 6px; }
+
+  .carta {
+    position: absolute; left: 14px; right: 14px; top: 4px; bottom: 4px;
+    background: #fff; border-radius: 24px; overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 18px 40px -20px rgba(30,20,80,.42), 0 2px 8px rgba(30,20,80,.06);
+    transition: transform .3s ease, opacity .3s ease;
+  }
+  .carta.arriba { cursor: grab; }
+  .carta .foto {
+    position: relative; height: 44%; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .carta .foto .em { font-size: 76px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.18)); }
+  .carta .etiqueta {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(255,255,255,.92); color: #3A1220;
+    font-size: 10.5px; font-weight: 800; padding: 6px 11px;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: .7px;
+  }
+  .carta .etiqueta.resi {
+    background: linear-gradient(135deg, #EB344E, #F792AA); color: #fff;
+  }
+  .carta .cuerpo {
+    padding: 16px 18px; display: flex; flex-direction: column;
+    gap: 8px; flex: 1; min-height: 0; overflow: hidden;
+  }
+  .carta .fila { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .carta h3 { font-size: 17px; line-height: 1.25; letter-spacing: -.3px; }
+  .carta .precio { font-weight: 800; font-size: 17px; color: #EB344E; white-space: nowrap; }
+  .carta .precio small { font-size: 11px; color: #7A4A54; font-weight: 600; }
+  .carta .ubicacion { font-size: 13px; color: #7A4A54; font-weight: 600; }
+  .carta .desc {
+    font-size: 13.5px; line-height: 1.5; color: #7A4A54;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .carta .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .carta .tags span {
+    font-size: 11px; font-weight: 700; background: #FFF6F9;
+    color: #7A4A54; padding: 5px 9px; border-radius: 8px;
+  }
+  .carta .extra { font-size: 11.5px; color: #B8949F; font-weight: 600; }
+  .acciones-lista { display: none; }
+  #vista-descubrir.modo-lista #pila { overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
+  #vista-descubrir.modo-lista #pila .carta {
+    position: relative; inset: auto; width: 100%; min-height: 300px; margin-bottom: 12px;
+    transform: none !important; opacity: 1 !important; z-index: auto !important;
+    transition: none; cursor: default;
+  }
+  #vista-descubrir.modo-lista #pila .carta .foto { height: 145px; min-height: 145px; flex: 0 0 145px; }
+  #vista-descubrir.modo-lista #pila .carta .cuerpo { min-height: 150px; overflow: visible; }
+  #vista-descubrir.modo-lista #pila .acciones-lista { display: flex; gap: 9px; margin-top: 8px; }
+  #acciones button, .acciones-lista button {
+    flex: 1; min-height: 40px; border-radius: 10px;
+    font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    transition: transform .12s;
+  }
+  #acciones button { max-width: 180px; }
+  .btn-lista-rechazar { border: 1px solid #F4D9E2; background: #fff; color: #D31333; }
+  .btn-lista-aceptar { border: 0; background: #B0173A; color: #fff; }
+  #acciones button:active, .acciones-lista button:active { transform: scale(.97); }
+  #vista-descubrir.modo-lista #acciones { display: none !important; }
+
+  #vacio {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 30px;
+  }
+  #vacio.visible { display: flex; }
+  #vacio .em { font-size: 52px; margin-bottom: 12px; }
+  #vacio h3 { font-size: 17px; margin-bottom: 4px; }
+  #vacio p { font-size: 13.5px; color: #7A4A54; margin-bottom: 14px; }
+
+  #acciones {
+    display: flex; justify-content: center; gap: 9px;
+    padding: 8px 18px 16px; flex: 0 0 auto;
+  }
+
+  .btn-grande {
+    width: 100%; padding: 15px; border: 0; border-radius: 15px;
+    font-size: 15px; font-weight: 800; color: #fff;
+    background: linear-gradient(90deg, #EB344E, #F792AA);
+    cursor: pointer; margin-top: 8px;
+  }
+  .btn-grande:active { transform: scale(.98); }
+
+  /* Chats */
+  #vista-chats { overflow-y: auto; padding: 0 18px 24px; }
+  #vista-chats h2 { font-size: 15px; font-weight: 800; margin: 6px 0 16px; }
+  #vista-convivencia { overflow-y: auto; padding: 0 16px 24px; gap: 14px; }
+  #vista-convivencia h2 { font-size: 16px; font-weight: 800; margin: 4px 0 10px; }
+  .conv-seccion { background: #fff; border: 1px solid #F4D9E2; border-radius: 12px; padding: 14px; }
+  .conv-seccion > p { color: #7A4A54; font-size: 12px; line-height: 1.45; margin-bottom: 10px; }
+  .conv-form { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .conv-form label { display: flex; flex-direction: column; gap: 5px; color: #7A4A54; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+  .conv-form input, .conv-form select { min-width: 0; padding: 10px; border: 1px solid #F4D9E2; border-radius: 9px; background: #fff; color: #3A1220; font-size: 14px; }
+  .conv-form .ancho { grid-column: 1 / -1; }
+  .conv-form button, .conv-accion { min-height: 40px; padding: 9px 12px; border: 0; border-radius: 9px; background: #EB344E; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .conv-lista { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .conv-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 8px; background: #FFF6F9; font-size: 12px; }
+  .conv-fila small { color: #7A4A54; }
+  .conv-balance { display: grid; gap: 6px; margin-top: 10px; }
+  .conv-balance div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+  .conv-balance .positivo { color: #12805c; }
+  .conv-balance .negativo { color: #D31333; }
+  .conv-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .conv-acciones button.secundario { border: 1px solid #F4D9E2; background: #fff; color: #3A1220; }
+  .conv-nota { padding: 9px 10px; border-radius: 8px; background: #FFD6E7; color: #7A4A54; font-size: 11px; line-height: 1.4; }
+  @media (max-width: 380px) { .conv-form { grid-template-columns: 1fr; } .conv-form .ancho { grid-column: auto; } }
+
+  .match-item {
+    display: flex; align-items: center; gap: 12px;
+    background: #fff; border-radius: 18px; padding: 12px; margin-bottom: 10px;
+    box-shadow: 0 8px 20px -16px rgba(30,20,80,.5);
+    cursor: pointer;
+  }
+  .match-item:active { transform: scale(.985); }
+  .match-av {
+    width: 52px; height: 52px; border-radius: 15px;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; position: relative;
+  }
+  .match-av .no-leido {
+    position: absolute; top: -4px; right: -4px;
+    background: #F792AA; color: #fff; font-size: 10px; font-weight: 800;
+    min-width: 18px; height: 18px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 5px; border: 2px solid #fff;
+  }
+  .match-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .match-info strong { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-info span {
+    font-size: 11.5px; color: #7A4A54; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .match-info .preview { color: #B8949F; font-style: italic; font-weight: 500; }
+  .mini {
+    border: 0; background: #FFF6F9; color: #3A1220;
+    font-size: 12px; font-weight: 800; padding: 9px 13px;
+    border-radius: 11px; cursor: pointer; flex-shrink: 0;
+  }
+
+  .vacio-chats { text-align: center; padding: 40px 20px; color: #7A4A54; }
+  .vacio-chats .em { font-size: 46px; margin-bottom: 10px; }
+  .vacio-chats p { font-size: 14px; font-weight: 600; line-height: 1.5; }
+
+  /* Tabbar */
+  #tabbar {
+    display: flex; background: #fff; border-top: 1px solid #F4D9E2;
+    padding: 6px 8px 8px; flex: 0 0 auto;
+  }
+  #tabbar button {
+    flex: 1; border: 0; background: none;
+    font-size: 10.5px; font-weight: 700; color: #7A4A54;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 0; border-radius: 12px; cursor: pointer;
+    position: relative;
+  }
+  #tabbar button .ic { font-size: 19px; line-height: 1; font-style: normal; }
+  #tabbar button.activa { color: #EB344E; background: #FFD6E7; }
+  #tabbar .punto {
+    position: absolute; top: 2px; right: calc(50% - 20px);
+    background: #F792AA; color: #fff; font-size: 9.5px; font-weight: 800;
+    min-width: 16px; height: 16px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 4px;
+  }
+
+  /* ---------- MODAL MATCH ---------- */
+  #modalMatch {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(20,14,50,.72);
+    display: none; align-items: center; justify-content: center;
+    padding: 26px;
+  }
+  #modalMatch.visible { display: flex; }
+  .match-caja {
+    background: #fff; border-radius: 26px; padding: 26px 22px 16px;
+    max-width: 340px; width: 100%; text-align: center;
+  }
+  .match-caja h2 {
+    font-size: 26px; font-weight: 900; letter-spacing: -.8px; margin-bottom: 4px;
+    background: linear-gradient(90deg, #EB344E, #F792AA);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .match-caja p { font-size: 13.5px; color: #7A4A54; margin-bottom: 18px; line-height: 1.5; }
+  .match-avatares { display: flex; justify-content: center; margin-bottom: 22px; }
+  .match-avatares .av {
+    width: 74px; height: 74px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; border: 4px solid #fff;
+    box-shadow: 0 10px 24px -12px rgba(30,20,80,.6);
+  }
+  .match-avatares .av.yo {
+    margin-left: -16px;
+    background: linear-gradient(140deg, #ffd6a5, #ffb4a2);
+  }
+
+  /* ---------- CHAT ---------- */
+  #chat {
+    position: fixed; inset: 0; z-index: 300;
+    background: #FFF6F9; display: none; flex-direction: column;
+    max-width: 460px; margin: 0 auto;
+  }
+  #chat.visible { display: flex; }
+
+  .chat-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; background: #fff;
+    border-bottom: 1px solid #F4D9E2; flex: 0 0 auto;
+  }
+  .chat-volver {
+    width: 38px; height: 38px; border-radius: 12px;
+    border: 0; background: #FFF6F9; font-size: 18px;
+    cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .chat-av {
+    width: 40px; height: 40px; border-radius: 13px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .chat-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .chat-titulo strong { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-titulo span { font-size: 11px; color: #7A4A54; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-match-acciones { display: flex; flex: 0 0 auto; gap: 6px; }
+  .chat-match-acciones button { width: 38px; height: 38px; border: 1px solid #F4D9E2; border-radius: 11px; background: #fff; font-size: 18px; cursor: pointer; }
+  #chatAceptar { color: #12805c; }
+  #chatRechazar { color: #D31333; }
+  .chat-match-acciones button:disabled { opacity: .45; cursor: not-allowed; }
+  .chat-match-acciones button[aria-pressed="true"] { background: #FFF6F9; border-color: #7A4A54; opacity: 1; }
+
+  .chat-cuerpo {
+    flex: 1; overflow-y: auto; padding: 16px 16px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    background: #FFF6F9;
+  }
+  .burbuja {
+    max-width: 78%; padding: 10px 14px; border-radius: 18px;
+    font-size: 14px; line-height: 1.4; word-wrap: break-word;
+  }
+  .burbuja.yo {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #EB344E, #F792AA);
+    color: #fff; border-bottom-right-radius: 6px;
+  }
+  .burbuja.otro {
+    align-self: flex-start; background: #fff; color: #3A1220;
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 4px 12px -8px rgba(30,20,80,.3);
+  }
+  .burbuja .hora { display: block; font-size: 10px; opacity: .65; margin-top: 3px; text-align: right; font-weight: 600; }
+  .burbuja.escribiendo {
+    align-self: flex-start; background: #fff;
+    padding: 12px 16px; display: flex; gap: 4px;
+    box-shadow: 0 4px 12px -8px rgba(30,20,80,.3);
+  }
+  .punto-typing { width: 7px; height: 7px; border-radius: 50%; background: #B8949F; animation: parpadeo 1.2s infinite; }
+  .punto-typing:nth-child(2) { animation-delay: .2s; }
+  .punto-typing:nth-child(3) { animation-delay: .4s; }
+  @keyframes parpadeo { 0%,60%,100% { opacity: .3; } 30% { opacity: 1; } }
+
+  .chat-aviso {
+    align-self: center; font-size: 11.5px; color: #7A4A54;
+    font-weight: 600; background: rgba(255,255,255,.85);
+    padding: 7px 14px; border-radius: 12px; margin: 10px 0; text-align: center;
+  }
+
+  .chat-barra {
+    display: flex; gap: 8px; align-items: center;
+    padding: 10px 12px 12px; background: #fff;
+    border-top: 1px solid #F4D9E2; flex: 0 0 auto;
+  }
+  .chat-barra input {
+    flex: 1; padding: 12px 16px; border-radius: 22px;
+    border: 1px solid #F4D9E2; background: #FFF6F9; color: #3A1220;
+    outline: none; font-size: 16px; min-width: 0;
+  }
+  .chat-barra button {
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: linear-gradient(135deg, #EB344E, #F792AA);
+    color: #fff; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------- TOAST ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: 96px;
+    transform: translate(-50%, 20px);
+    background: #3A1220; color: #fff; font-size: 13px; font-weight: 600;
+    padding: 11px 18px; border-radius: 14px;
+    opacity: 0; pointer-events: none; transition: .25s;
+    z-index: 9999; max-width: 88%; text-align: center;
+  }
+  #toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- CUESTIONARIO DE CONVIVENCIA ---------- */
+  #modalEncuesta {
+    position: fixed; inset: 0; z-index: 600;
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(20,14,50,.72);
+  }
+  #modalEncuesta.visible { display: flex; }
+  .encuesta-caja {
+    width: 100%; max-width: 620px; max-height: calc(100dvh - 32px);
+    overflow-y: auto; overscroll-behavior: contain;
+    background: #fff; border-radius: 20px; padding: 24px;
+  }
+  .encuesta-caja h2 { font-size: 21px; line-height: 1.25; margin-bottom: 6px; }
+  .encuesta-caja > p { color: #7A4A54; font-size: 13.5px; line-height: 1.5; margin-bottom: 16px; }
+  .encuesta-perfil {
+    display: flex; flex-wrap: wrap; gap: 6px 16px;
+    padding: 11px 13px; margin-bottom: 20px;
+    background: #FFF6F9; border-radius: 10px; color: #7A4A54; font-size: 12px;
+  }
+  .encuesta-pregunta { border: 0; border-top: 1px solid #F4D9E2; padding: 16px 0; }
+  .encuesta-pregunta legend { width: 100%; padding: 0 0 10px; font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .encuesta-opcion {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; margin-top: 7px; border: 1px solid #F4D9E2;
+    border-radius: 10px; color: #3A1220; font-size: 13px; line-height: 1.4; cursor: pointer;
+  }
+  .encuesta-opcion:has(input:checked) { border-color: #EB344E; background: #FFD6E7; color: #3A1220; }
+  .encuesta-opcion input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: #EB344E; }
+  #btnGuardarEncuesta { margin-top: 14px; }
+  @media (max-width: 520px) {
+    #modalEncuesta { padding: 0; align-items: stretch; }
+    .encuesta-caja { max-height: 100dvh; border-radius: 0; padding: 22px 18px max(22px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     APP
+     ============================================================ -->
+<div id="app">
+  <header>
+    <div class="marca">
+      <img src="assets/vesta-icon.png" alt="" aria-hidden="true">
+      <div>Vesta</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button id="btnCambiarCuenta" type="button" class="mini">Cambiar cuenta</button>
+      <button id="btnPerfil" type="button">🦊</button>
+    </div>
+  </header>
+
+  <button id="filtrosBackdrop" class="filtros-backdrop" type="button" aria-label="Cerrar filtros" hidden></button>
+  <div id="panelFiltros" class="panel-filtros" hidden>
+    <div class="panel-filtros-cabecera">
+      <h2>Filtros</h2>
+      <button id="btnCerrarFiltros" type="button" aria-label="Cerrar filtros">✕</button>
+    </div>
+    <div class="filtros-descubrir" aria-label="Filtros de viviendas">
+      <label class="busqueda-zona" for="busquedaZona">Zona, barrio o calle
+        <input id="busquedaZona" type="search" placeholder="Ej.: Gràcia, Madrid o Lavapiés" autocomplete="off">
+      </label>
+      <label class="filtro-presupuesto" for="precioMaximo">Precio máximo <output id="precioMaximoTexto" for="precioMaximo">2.000 €</output>
+        <input id="precioMaximo" type="range" min="0" max="2000" step="50" value="2000">
+      </label>
+      <div class="filtro-distancia-fila">
+        <button id="btnCercaDeMi" type="button">◎ Cerca de mí</button>
+        <label class="filtro-mapa" for="radioBusqueda">Distancia máxima
+          <select id="radioBusqueda"><option value="1">1 km</option><option value="3" selected>3 km</option><option value="5">5 km</option><option value="10">10 km</option></select>
+        </label>
+      </div>
+      <label class="filtro-mapa" for="filtroTipo">Tipo
+        <select id="filtroTipo"><option value="">Todos</option><option value="Habitación">Habitación</option><option value="Piso">Piso</option><option value="Estudio">Estudio</option><option value="Residencia">Residencia</option></select>
+      </label>
+      <label class="filtro-mapa" for="filtroHabitaciones">Habitaciones mín.
+        <select id="filtroHabitaciones"><option value="0">Cualquiera</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select>
+      </label>
+    </div>
+    <div class="acciones-filtros">
+      <button id="btnLimpiarFiltros" type="button">Limpiar</button>
+      <button id="btnVerResultados" type="button">Ver resultados</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- DESCUBRIR -->
+    <section id="vista-descubrir" class="vista activa">
+      <div class="modos-descubrir" role="group" aria-label="Formato para explorar viviendas">
+        <button id="btnModoUna" type="button" aria-pressed="true">Una a una</button>
+        <button id="btnModoTodas" type="button" aria-pressed="false">Lista</button>
+        <button id="btnModoMapa" type="button" aria-pressed="false">Mapa</button>
+      </div>
+      <div class="resumen-descubrir">
+        <div class="pista" id="pista"></div>
+        <button id="btnFiltros" class="btn-filtros" type="button" aria-expanded="false" aria-controls="panelFiltros">
+          <span aria-hidden="true">⚙</span><span>Filtros</span><span id="contadorFiltros" hidden></span>
+        </button>
+      </div>
+      <div id="pila">
+        <div id="vacio">
+          <div class="em">🎉</div>
+          <h3>¡No hay más opciones!</h3>
+          <p>Vuelve más tarde para descubrir nuevas viviendas.</p>
+          <button class="btn-grande" id="btnReiniciar" type="button" style="width: auto; padding: 13px 26px;">Volver a empezar</button>
+        </div>
+      </div>
+      <div class="mapa-explorar">
+        <div class="mapa-marco">
+          <div id="mapa" role="application" aria-label="Mapa de viviendas disponibles"></div>
+          <button id="btnCentrarResultados" class="btn-centrar-mapa" type="button">◎ Centrar resultados</button>
+        </div>
+        <div id="mapaResultados" aria-label="Viviendas visibles en el mapa"></div>
+      </div>
+      <div id="acciones">
+        <button id="btnNo" class="btn-lista-rechazar" type="button" aria-label="Rechazar">✕ Rechazar</button>
+        <button id="btnSi" class="btn-lista-aceptar" type="button" aria-label="Aceptar">✓ Aceptar</button>
+      </div>
+    </section>
+
+    <!-- CHATS -->
+    <section id="vista-chats" class="vista">
+      <h2>Tus matches y chats</h2>
+      <div id="listaChats"></div>
+    </section>
+
+    <section id="vista-convivencia" class="vista">
+      <h2>Convivencia en casa</h2>
+      <div class="conv-seccion">
+        <label class="conv-form"><span>Vivienda</span><select id="hogarSeleccionado" aria-label="Vivienda aceptada"></select></label>
+        <p id="preferenciaLimpieza" class="conv-nota"></p>
+      </div>
+      <div class="conv-seccion">
+        <h2>Convivientes</h2>
+        <form class="conv-form" id="formConviviente">
+          <label class="ancho">Nombre<input id="nombreConviviente" maxlength="40" required placeholder="Nombre de quien comparte la vivienda"></label>
+          <button class="ancho" type="submit">Añadir conviviente</button>
+        </form>
+        <div class="conv-lista" id="listaConvivientes"></div>
+      </div>
+      <div class="conv-seccion">
+        <h2>Bote común</h2>
+        <p>Registra compras compartidas. El coste se divide entre los convivientes y se calcula quién debe a quién.</p>
+        <form class="conv-form" id="formGasto">
+          <label>Compra<input id="gastoConcepto" maxlength="70" required placeholder="Productos de limpieza"></label>
+          <label>Importe (€)<input id="gastoImporte" type="number" min="0.01" step="0.01" required placeholder="18.50"></label>
+          <label>Pagó<select id="gastoPagador" required></select></label>
+          <button type="submit">Añadir gasto</button>
+        </form>
+        <div class="conv-lista" id="listaGastos"></div>
+        <h3 style="font-size:13px; margin-top:14px;">Balance de deudas</h3>
+        <div class="conv-balance" id="balanceGastos"></div>
+      </div>
+      <div class="conv-seccion">
+        <h2>Calendario de tareas</h2>
+        <p id="sugerenciaTareas" class="conv-nota"></p>
+        <form class="conv-form" id="formTarea">
+          <label>Tarea<input id="tareaNombre" maxlength="70" required placeholder="Limpiar cocina"></label>
+          <label>Día<select id="tareaDia" required><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option></select></label>
+          <label>Responsable<select id="tareaResponsable" required></select></label>
+          <button type="submit">Programar tarea semanal</button>
+        </form>
+        <div class="conv-acciones">
+          <button class="conv-accion secundario" id="repartirTareas" type="button">Repartir equitativamente</button>
+          <button class="conv-accion secundario" id="activarAvisos" type="button">Activar recordatorios</button>
+        </div>
+        <div class="conv-lista" id="calendarioTareas"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabbar">
+    <button type="button" data-vista="descubrir" class="activa"><i class="ic">📍</i>Descubrir</button>
+    <button type="button" data-vista="chats"><i class="ic">💬</i>Chats<span class="punto" id="puntoNoLeidos" style="display:none">0</span></button>
+    <button type="button" data-vista="convivencia" id="tabConvivencia" style="display:none"><i class="ic">🏠</i>Hogar</button>
+  </nav>
+</div>
+
+<!-- ============================================================
+     MODAL MATCH
+     ============================================================ -->
+<div id="modalMatch">
+  <div class="match-caja">
+    <h2>¡Hay interés mutuo!</h2>
+    <p>A ti y a <strong id="matchNombre">Lucía</strong> os interesa este sitio.</p>
+    <div class="match-avatares">
+      <div class="av" id="matchAv">🌿</div>
+      <div class="av yo" id="matchYo">🦊</div>
+    </div>
+    <button class="btn-grande" id="matchChat" type="button">Revisar conversación</button>
+    <button id="matchCerrar" type="button" style="width:100%; border:0; background:none; padding:13px; font-size:14px; font-weight:700; color:#7A4A54; cursor:pointer;">Seguir explorando</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     CHAT
+     ============================================================ -->
+<div id="chat">
+  <div class="chat-header">
+    <button class="chat-volver" id="chatVolver" type="button">←</button>
+    <div class="chat-av" id="chatAv">🌿</div>
+    <div class="chat-titulo">
+      <strong id="chatNombre">Lucía</strong>
+      <span id="chatSub">Habitación</span>
+    </div>
+    <div class="chat-match-acciones">
+      <button id="chatAceptar" type="button" title="Aceptar definitivamente este match" aria-label="Aceptar match" aria-pressed="false">✓</button>
+      <button id="chatRechazar" type="button" title="Rechazar definitivamente este match" aria-label="Rechazar match" aria-pressed="false">✕</button>
+    </div>
+  </div>
+  <div class="chat-cuerpo" id="chatCuerpo"></div>
+  <div class="chat-barra">
+    <input id="chatInput" type="text" placeholder="Escribe un mensaje..." maxlength="500" autocomplete="off">
+    <button id="chatEnviar" type="button">➤</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     ALMACENAMIENTO (localStorage con fallback)
+     ========================================================= */
+  var mem = {};
+  var useLS = true;
+  try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); }
+  catch(e){ useLS = false; }
+
+  function guardar(k, v){
+    try {
+      var s = JSON.stringify(v);
+      if (useLS) localStorage.setItem(k, s); else mem[k] = s;
+    } catch(e){ mem[k] = JSON.stringify(v); }
+  }
+  function leer(k, def){
+    try {
+      var s = useLS ? localStorage.getItem(k) : (mem[k] || null);
+      return s ? JSON.parse(s) : def;
+    } catch(e){ return def; }
+  }
+  function borrar(k){
+    try { if (useLS) localStorage.removeItem(k); else delete mem[k]; }
+    catch(e){ delete mem[k]; }
+  }
+
+  /* =========================================================
+     DATOS DE EJEMPLO
+     ========================================================= */
+  var EJEMPLOS = [
+    { id:'e1', tipo:'Habitación', emoji:'🌿', grad:['#a8edea','#fed6e3'],
+      titulo:'Habitación con balcón en Lavapiés', precio:520, ciudad:'Madrid', barrio:'Lavapiés',
+      habitaciones:3, lat:40.4088, lng:-3.7005,
+      desc:'Piso luminoso con dos compañeras majísimas. Buscamos a alguien tranquilo y respetuoso.',
+      tags:['Amueblado','Wifi','Balcón'], extra:'👥 2 compañeras · 18 m² · Exterior',
+      host:'Lucía' },
+    { id:'e2', tipo:'Piso completo', emoji:'🏡', grad:['#ffecd2','#fcb69f'],
+      titulo:'Piso reformado en Malasaña', precio:1250, ciudad:'Madrid', barrio:'Malasaña',
+      habitaciones:2, lat:40.4265, lng:-3.7033,
+      desc:'Buscamos 2 personas para completar el grupo y entrar juntas.',
+      tags:['Reformado','Lavadora','Ascensor'], extra:'👥 Grupo de 2 · 75 m²',
+      host:'Mario' },
+    { id:'e3', tipo:'Habitación', emoji:'🌊', grad:['#a1c4fd','#c2e9fb'],
+      titulo:'Habitación junto a la playa en Barceloneta', precio:600, ciudad:'Barcelona', barrio:'Barceloneta',
+      habitaciones:3, lat:41.3790, lng:2.1890,
+      desc:'Vivir a 2 minutos del mar. Piso de 3 habitaciones con ambiente internacional.',
+      tags:['Playa','Internacional','Wifi'], extra:'👥 2 compañeros · 14 m² · Vistas',
+      host:'Giulia' },
+    { id:'e4', tipo:'Habitación', emoji:'🎨', grad:['#fbc2eb','#a6c1ee'],
+      titulo:'Cuarto en piso de artistas en Gràcia', precio:480, ciudad:'Barcelona', barrio:'Gràcia',
+      habitaciones:4, lat:41.4036, lng:2.1560,
+      desc:'Piso antiguo con mucho encanto, terraza y plantas por todas partes.',
+      tags:['Terraza','Plantas','Pet friendly'], extra:'👥 3 compañeros · 12 m²',
+      host:'Nil' },
+    { id:'e5', tipo:'Habitación', emoji:'🍊', grad:['#ffecd2','#fcb69f'],
+      titulo:'Habitación en Ruzafa con azotea', precio:390, ciudad:'Valencia', barrio:'Ruzafa',
+      habitaciones:4, lat:39.4625, lng:-0.3765,
+      desc:'Piso con azotea donde hacemos cenas casi todos los jueves.',
+      tags:['Azotea','Cenas','Bici'], extra:'👥 3 compañeros · 15 m²',
+      host:'Andrea' },
+    { id:'e6', tipo:'Piso completo', emoji:'🪴', grad:['#d4fc79','#96e6a1'],
+      titulo:'Piso entero para 2 en Triana', precio:800, ciudad:'Sevilla', barrio:'Triana',
+      habitaciones:2, lat:37.3841, lng:-6.0050,
+      desc:'Piso de dos habitaciones junto al río. Ideal para pareja o dos amigas.',
+      tags:['Patio','Río','2 hab.'], extra:'👥 0 compañeros · 65 m²',
+      host:'Carmen' },
+    { id:'e7', tipo:'Habitación', emoji:'🎧', grad:['#c2e9fb','#a1c4fd'],
+      titulo:'Habitación en piso tech de Abando', precio:450, ciudad:'Bilbao', barrio:'Abando',
+      habitaciones:3, lat:43.2630, lng:-2.9350,
+      desc:'Compañeros tranquilos, piso silencioso y con fibra de 1Gb.',
+      tags:['Teletrabajo','Fibra 1Gb','Silencioso'], extra:'👥 2 compañeros · 16 m²',
+      host:'Iker' },
+    /* Residencias */
+    { id:'r1', tipo:'Residencia', emoji:'🏢', grad:['#c2e9fb','#a1c4fd'],
+      titulo:'Residencia Universitaria Moncloa', precio:950, ciudad:'Madrid', barrio:'Moncloa',
+      habitaciones:1, lat:40.4470, lng:-3.7195,
+      desc:'Pensión completa, wifi, gimnasio y actividades. A 5 min del campus.',
+      tags:['Pensión completa','Gimnasio','Wifi'], extra:'🏢 200 plazas · Individual',
+      host:'Resi Moncloa' },
+    { id:'r2', tipo:'Residencia', emoji:'🎓', grad:['#fbc2eb','#a6c1ee'],
+      titulo:'Residencia Estudiantes Gracia', precio:780, ciudad:'Barcelona', barrio:'Gràcia',
+      habitaciones:2, lat:41.4043, lng:2.1580,
+      desc:'Residencia moderna para estudiantes internacionales. Estudio 24h y terraza.',
+      tags:['Internacional','Estudio 24h','Terraza'], extra:'🏢 120 plazas · Individual o doble',
+      host:'Resi Gràcia' },
+    { id:'r3', tipo:'Residencia', emoji:'🏢', grad:['#d4fc79','#96e6a1'],
+      titulo:'Residencia Benimaclet Campus', precio:640, ciudad:'Valencia', barrio:'Benimaclet',
+      habitaciones:1, lat:39.4880, lng:-0.3600,
+      desc:'A 3 minutos del campus. Habitaciones con baño privado, piscina y comedor.',
+      tags:['Baño privado','Piscina','Comedor'], extra:'🏢 150 plazas',
+      host:'Resi Benimaclet' }
+  ];
+
+  /* =========================================================
+     ESTADO
+     ========================================================= */
+  var usuarioActual = null;
+  var publicados = leer('pm_published', []);
+  var decisionesMatch = leer('pm_match_decisions', {});
+  var rechazados = leer('pm_rejected', []);
+  var matches = leer('pm_matches', []).filter(function(m){ return decisionesMatch[m.id] !== 'rechazado' && rechazados.indexOf(m.id) === -1; });
+  var chats = leer('pm_chats', {});
+  var hogares = leer('pm_households', {});
+  var hogarActualId = leer('pm_active_household', null);
+  var recordatorioTimers = [];
+  var pila = [];               // cartas pendientes
+  var catalogoPila = [];
+  var cartasDOM = {};          // id -> nodo
+  var animando = false;
+  var avatarSeleccionado = '🦊';
+  var chatActualId = null;
+  var matchPendiente = null;
+  var mapaDescubrir = null;
+  var grupoMarcadoresMapa = null;
+  var marcadoresDescubrir = {};
+  var marcadorSeleccionado = null;
+  var capaRadioBusqueda = null;
+  var ubicacionUsuario = null;
+  var radioBusquedaKm = 3;
+  var solicitudCercania = 0;
+  var modoDescubrir = 'una';
+
+  var $ = function(s){ return document.querySelector(s); };
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  function toast(msg){
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('visible');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.remove('visible'); }, 2200);
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function hora(ts){
+    var d = new Date(ts || Date.now());
+    var h = d.getHours(), m = d.getMinutes();
+    return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+  }
+  function precioTexto(item){
+    return Number(item.precio).toLocaleString('es-ES')+'€'+(item.operacion === 'Venta' ? '' : '/mes');
+  }
+
+  function normalizarBusqueda(texto){
+    return String(texto == null ? '' : texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  }
+
+  function coordenadasDe(item){
+    if (Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))) return [Number(item.lat), Number(item.lng)];
+    var centros = {
+      madrid:[40.4168,-3.7038], barcelona:[41.3851,2.1734], valencia:[39.4699,-0.3763],
+      sevilla:[37.3891,-5.9845], bilbao:[43.2630,-2.9350]
+    };
+    var ciudad = String(item.ciudad || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    var centro = centros.barcelona;
+    Object.keys(centros).some(function(nombre){
+      if (ciudad === nombre || ciudad.indexOf(nombre) !== -1){ centro = centros[nombre]; return true; }
+      return false;
+    });
+    var zona = String(item.barrio || item.direccion || item.titulo || '').toLowerCase();
+    var hash = 0;
+    for (var i=0;i<zona.length;i++) hash = (hash * 31 + zona.charCodeAt(i)) | 0;
+    return [centro[0] + ((hash & 255) - 127) * 0.00015, centro[1] + (((hash >>> 8) & 255) - 127) * 0.00015];
+  }
+
+  function distanciaKm(a, b){
+    var rad = Math.PI / 180;
+    var dLat = (b[0] - a[0]) * rad;
+    var dLng = (b[1] - a[1]) * rad;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+
+  function actualizarContadorFiltros(){
+    var cantidad = 0;
+    if ($('#busquedaZona').value.trim()) cantidad++;
+    if (Number($('#precioMaximo').value) < Number($('#precioMaximo').max)) cantidad++;
+    if ($('#filtroTipo').value) cantidad++;
+    if (Number($('#filtroHabitaciones').value) > 0) cantidad++;
+    if (ubicacionUsuario) cantidad++;
+    var contador = $('#contadorFiltros');
+    var boton = $('#btnFiltros');
+    contador.hidden = cantidad === 0;
+    contador.textContent = cantidad ? '· ' + cantidad : '';
+    boton.classList.toggle('activo', cantidad > 0 || !$('#panelFiltros').hidden);
+  }
+
+  function cerrarPanelFiltros(){
+    $('#panelFiltros').hidden = true;
+    $('#filtrosBackdrop').hidden = true;
+    $('#btnFiltros').setAttribute('aria-expanded', 'false');
+    actualizarContadorFiltros();
+  }
+
+  function filtrarOfertas(){
+    var texto = normalizarBusqueda($('#busquedaZona').value.trim());
+    var tipo = $('#filtroTipo').value;
+    var maximo = Number($('#precioMaximo').value);
+    var habitaciones = Number($('#filtroHabitaciones').value);
+    pila = catalogoPila.filter(function(item){
+      var zona = normalizarBusqueda([item.titulo, item.ciudad, item.barrio, item.direccion, item.desc, (item.tags || []).join(' '), item.host].join(' '));
+      if (texto && zona.indexOf(texto) === -1) return false;
+      var tipoItem = item.tipo === 'Piso completo' || item.tipo === 'Piso' ? 'Piso' : item.tipo;
+      if (tipo && tipoItem !== tipo) return false;
+      if (Number(item.precio) > maximo) return false;
+      if (habitaciones && Number(item.habitaciones || 1) < habitaciones) return false;
+      if (ubicacionUsuario && distanciaKm(ubicacionUsuario, coordenadasDe(item)) > radioBusquedaKm) return false;
+      return true;
+    });
+    $('#precioMaximoTexto').textContent = maximo.toLocaleString('es-ES') + ' €';
+    actualizarContadorFiltros();
+    pintarPila();
+  }
+
+  function iniciarMapa(){
+    if (mapaDescubrir || !window.L) return !!mapaDescubrir;
+    mapaDescubrir = L.map('mapa', { scrollWheelZoom:false, maxZoom:19 }).setView([40.4168,-3.7038], 5);
+    grupoMarcadoresMapa = typeof L.markerClusterGroup === 'function' ? L.markerClusterGroup({
+      showCoverageOnHover:false,
+      iconCreateFunction:function(cluster){
+        return L.divIcon({ className:'vesta-cluster-icon', html:'<span>'+cluster.getChildCount()+'</span>', iconSize:[38,38], iconAnchor:[19,19] });
+      }
+    }).addTo(mapaDescubrir) : L.featureGroup().addTo(mapaDescubrir);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution:'&copy; OpenStreetMap contributors',
+      maxZoom:19
+    }).addTo(mapaDescubrir);
+    actualizarMarcadoresMapa();
+    return true;
+  }
+
+  function iconoPrecio(item, seleccionado){
+    var precio = Number(item.precio).toLocaleString('es-ES') + ' €';
+    return L.divIcon({
+      className:'vesta-marker-icon',
+      html:'<span class="vesta-price-marker'+(seleccionado ? ' seleccionado' : '')+'">'+esc(precio)+'</span>',
+      iconSize:null,
+      iconAnchor:[35, 18]
+    });
+  }
+
+  function resumenMapa(item){
+    var habitaciones = Number(item.habitaciones || 1);
+    var caracteristicas = (item.tags || []).slice(0, 3).map(esc).join(' · ');
+    var rol = usuarioActual && usuarioActual.rol;
+    var accion = rol === 'arrendatario' ? 'Gestionar anuncio' : 'Me interesa';
+    var zona = [item.barrio || item.direccion, item.ciudad].filter(Boolean).map(esc).join(', ');
+    return '<div class="vesta-popup"><div class="vesta-popup-cabecera"><span class="vesta-popup-avatar">'+esc(item.emoji || '🏠')+'</span><h3>'+esc(item.titulo)+'</h3></div>' +
+      '<p class="vesta-popup-precio">'+esc(precioTexto(item))+'</p><p>'+esc(item.tipo)+' · '+habitaciones+' hab. · '+zona+'</p>' +
+      (caracteristicas ? '<p>'+caracteristicas+'</p>' : '')+
+      '<button type="button" data-accion-mapa="'+esc(item.id)+'">'+accion+'</button></div>';
+  }
+
+  function renderizarResultadosMapa(){
+    var contenedor = $('#mapaResultados');
+    if (!pila.length){
+      contenedor.innerHTML = '<div class="mapa-sin-resultados">No hay viviendas que coincidan con estos filtros.</div>';
+      return;
+    }
+    contenedor.innerHTML = pila.map(function(item){
+      var zona = [item.barrio || item.direccion, item.ciudad].filter(Boolean).join(', ');
+      return '<button type="button" class="resultado-mapa" data-mapa-id="'+esc(item.id)+'">'+
+        '<span class="resultado-emoji">'+esc(item.emoji || '🏠')+'</span><span class="resultado-info"><strong>'+esc(item.titulo)+'</strong><span>'+esc(zona)+' · '+esc(item.tipo)+'</span></span>'+
+        '<span class="resultado-precio">'+esc(Number(item.precio).toLocaleString('es-ES'))+' €</span></button>';
+    }).join('');
+  }
+
+  function actualizarMarcadoresMapa(){
+    renderizarResultadosMapa();
+    if (!mapaDescubrir) return;
+    if (marcadorSeleccionado && !pila.some(function(item){ return item.id === marcadorSeleccionado; })) marcadorSeleccionado = null;
+    grupoMarcadoresMapa.clearLayers();
+    marcadoresDescubrir = {};
+    pila.forEach(function(item){
+      var coords = coordenadasDe(item);
+      var marker = L.marker(coords, { icon:iconoPrecio(item, item.id === marcadorSeleccionado) });
+      marker.bindPopup(resumenMapa(item));
+      marker.on('click', function(){ seleccionarMarcadorMapa(item.id, false); });
+      marker.on('popupopen', function(evento){
+        var boton = evento.popup.getElement().querySelector('[data-accion-mapa]');
+        if (boton) boton.addEventListener('click', function(){
+          if (usuarioActual && usuarioActual.rol === 'arrendatario') window.location.href = 'inmuebles.html';
+          else swipe(item, 'like', 0);
+        });
+      });
+      grupoMarcadoresMapa.addLayer(marker);
+      marcadoresDescubrir[item.id] = { marker:marker, item:item };
+    });
+    if (ubicacionUsuario) dibujarRadioBusqueda();
+  }
+
+  function seleccionarMarcadorMapa(id, mover){
+    var entrada = marcadoresDescubrir[id];
+    if (!entrada || !mapaDescubrir) return;
+    marcadorSeleccionado = id;
+    Object.keys(marcadoresDescubrir).forEach(function(clave){
+      var actual = marcadoresDescubrir[clave];
+      actual.marker.setIcon(iconoPrecio(actual.item, clave === id));
+    });
+    if (mover){
+      var mostrar = function(){
+        mapaDescubrir.flyTo(entrada.marker.getLatLng(), 15, { duration:.6 });
+        setTimeout(function(){ entrada.marker.openPopup(); }, 650);
+      };
+      if (typeof grupoMarcadoresMapa.zoomToShowLayer === 'function') grupoMarcadoresMapa.zoomToShowLayer(entrada.marker, mostrar);
+      else mostrar();
+    } else {
+      entrada.marker.openPopup();
+    }
+  }
+
+  function centrarResultadosMapa(){
+    if (!iniciarMapa()) { toast('No se pudo cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.'); return; }
+    if (modoDescubrir !== 'mapa'){
+      cambiarModoDescubrir('mapa');
+      setTimeout(centrarResultadosMapa, 120);
+      return;
+    }
+    var puntos = pila.map(function(item){ return coordenadasDe(item); });
+    if (puntos.length) mapaDescubrir.fitBounds(L.latLngBounds(puntos), { padding:[28,28], maxZoom:14 });
+    else if (ubicacionUsuario && capaRadioBusqueda) mapaDescubrir.fitBounds(capaRadioBusqueda.getBounds(), { padding:[24,24] });
+    else toast('No hay resultados visibles para centrar.');
+  }
+
+  function dibujarRadioBusqueda(){
+    if (!mapaDescubrir || !ubicacionUsuario) return;
+    if (capaRadioBusqueda) mapaDescubrir.removeLayer(capaRadioBusqueda);
+    capaRadioBusqueda = L.circle(ubicacionUsuario, {
+      radius:radioBusquedaKm * 1000, color:'#EB344E', weight:2,
+      fillColor:'#F792AA', fillOpacity:.16
+    }).addTo(mapaDescubrir);
+  }
+
+  function activarCercania(){
+    if (ubicacionUsuario){
+      solicitudCercania++;
+      ubicacionUsuario = null;
+      if (capaRadioBusqueda && mapaDescubrir) mapaDescubrir.removeLayer(capaRadioBusqueda);
+      capaRadioBusqueda = null;
+      $('#btnCercaDeMi').textContent = '◎ Cerca de mí';
+      filtrarOfertas();
+      return;
+    }
+    if (!navigator.geolocation){ toast('Este navegador no permite obtener tu ubicación.'); return; }
+    var solicitudActual = ++solicitudCercania;
+    navigator.geolocation.getCurrentPosition(function(posicion){
+      if (solicitudActual !== solicitudCercania) return;
+      ubicacionUsuario = [posicion.coords.latitude, posicion.coords.longitude];
+      $('#btnCercaDeMi').textContent = 'Quitar cercanía';
+      if (modoDescubrir === 'mapa' && iniciarMapa()){
+        dibujarRadioBusqueda();
+        mapaDescubrir.setView(ubicacionUsuario, 13);
+      }
+      filtrarOfertas();
+    }, function(error){
+      if (solicitudActual !== solicitudCercania) return;
+      var mensaje = error.code === 1 ? 'Permite el acceso a la ubicación para buscar cerca de ti.' : 'No se pudo obtener tu ubicación. Inténtalo de nuevo.';
+      toast(mensaje);
+    }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+  }
+
+  function mostrarMapaPara(item){
+    if (!iniciarMapa()) { toast('No se pudo cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.'); return; }
+    cambiarModoDescubrir('mapa');
+    setTimeout(function(){
+      mapaDescubrir.invalidateSize();
+      seleccionarMarcadorMapa(item.id, true);
+    }, 100);
+  }
+
+  function guardarHogares(){ guardar('pm_households', hogares); }
+
+  function coincidenciasAceptadas(){
+    return matches.filter(function(match){ return decisionesMatch[match.id] === 'aceptado'; });
+  }
+
+  function crearHogar(match){
+    if (!match) return;
+    if (hogares[match.id]){
+      if (hogares[match.id].miembros.indexOf(usuarioActual.nombre) === -1){
+        hogares[match.id].miembros.push(usuarioActual.nombre);
+        guardarHogares();
+      }
+      return;
+    }
+    var preferencia = usuarioActual.encuesta && usuarioActual.encuesta.tareas;
+    var tareaInicial = preferencia === 'A' ? 'Limpieza de zonas comunes' : preferencia === 'B' ? 'Revisión de zonas comunes' : 'Coordinar limpieza de zonas comunes';
+    var diaInicial = preferencia === 'B' ? 3 : preferencia === 'C' ? 1 : 0;
+    hogares[match.id] = {
+      miembros:[usuarioActual.nombre],
+      gastos:[],
+      tareas:[{ id:'t-'+Date.now(), nombre:tareaInicial, dia:diaInicial, responsable:usuarioActual.nombre }],
+      preferenciaLimpieza:preferencia,
+      recordatorios:false
+    };
+    guardarHogares();
+  }
+
+  function activarAccesoConvivencia(matchId){
+    var match = matches.find(function(item){ return item.id === matchId; });
+    if (!match) return;
+    crearHogar(match);
+    hogarActualId = matchId;
+    guardar('pm_active_household', hogarActualId);
+    $('#tabConvivencia').style.display = 'flex';
+    pintarConvivencia();
+  }
+
+  function actualizarAccesoConvivencia(){
+    var aceptados = coincidenciasAceptadas();
+    var tab = $('#tabConvivencia');
+    if (!aceptados.length){ tab.style.display = 'none'; return; }
+    tab.style.display = 'flex';
+    aceptados.forEach(crearHogar);
+    if (!aceptados.some(function(match){ return match.id === hogarActualId; })) hogarActualId = aceptados[0].id;
+    guardar('pm_active_household', hogarActualId);
+    pintarConvivencia();
+  }
+
+  function hogarActivo(){ return hogares[hogarActualId] || null; }
+
+  function preferenciaLimpiezaTexto(preferencia){
+    if (preferencia === 'A') return 'Encuesta: prefieres un cuadrante estricto. Se ha creado un turno semanal editable.';
+    if (preferencia === 'B') return 'Encuesta: prefieres limpiar sobre la marcha. Se ha creado una revisión semanal que puedes cambiar.';
+    if (preferencia === 'C') return 'Encuesta: prefieres contratar limpieza. Se ha creado un recordatorio para coordinar el servicio.';
+    return 'Configura un calendario semanal para la vivienda.';
+  }
+
+  function importeEuro(valor){
+    return Number(valor || 0).toLocaleString('es-ES', { style:'currency', currency:'EUR' });
+  }
+
+  function pintarMiembros(hogar){
+    var options = hogar.miembros.map(function(nombre){ return '<option value="'+esc(nombre)+'">'+esc(nombre)+'</option>'; }).join('');
+    $('#gastoPagador').innerHTML = options;
+    $('#tareaResponsable').innerHTML = options;
+    $('#listaConvivientes').innerHTML = hogar.miembros.map(function(nombre){ return '<div class="conv-fila"><span>'+esc(nombre)+'</span><small>Conviviente</small></div>'; }).join('');
+  }
+
+  function pintarGastos(hogar){
+    $('#listaGastos').innerHTML = hogar.gastos.length ? hogar.gastos.slice().reverse().map(function(gasto){
+      return '<div class="conv-fila"><span>'+esc(gasto.concepto)+'<br><small>'+esc(gasto.pagador)+' pagó · '+new Date(gasto.fecha).toLocaleDateString('es-ES')+'</small></span><strong>'+importeEuro(gasto.importe)+'</strong></div>';
+    }).join('') : '<div class="conv-nota">Aún no hay compras en el bote común.</div>';
+
+    var saldos = {};
+    hogar.miembros.forEach(function(nombre){ saldos[nombre] = 0; });
+    hogar.gastos.forEach(function(gasto){
+      var participantes = gasto.participantes && gasto.participantes.length ? gasto.participantes : hogar.miembros;
+      if (!participantes.length) return;
+      var parte = Number(gasto.importe) / participantes.length;
+      participantes.forEach(function(nombre){ saldos[nombre] = (saldos[nombre] || 0) - parte; });
+      saldos[gasto.pagador] = (saldos[gasto.pagador] || 0) + Number(gasto.importe);
+    });
+
+    var acreedores = Object.keys(saldos).filter(function(nombre){ return saldos[nombre] > .009; }).map(function(nombre){ return { nombre:nombre, saldo:saldos[nombre] }; });
+    var deudores = Object.keys(saldos).filter(function(nombre){ return saldos[nombre] < -.009; }).map(function(nombre){ return { nombre:nombre, saldo:-saldos[nombre] }; });
+    var transferencias = [];
+    var i = 0, j = 0;
+    while (i < deudores.length && j < acreedores.length){
+      var cantidad = Math.min(deudores[i].saldo, acreedores[j].saldo);
+      transferencias.push('<div><span>'+esc(deudores[i].nombre)+' debe a '+esc(acreedores[j].nombre)+'</span><strong>'+importeEuro(cantidad)+'</strong></div>');
+      deudores[i].saldo -= cantidad;
+      acreedores[j].saldo -= cantidad;
+      if (deudores[i].saldo < .009) i++;
+      if (acreedores[j].saldo < .009) j++;
+    }
+    $('#balanceGastos').innerHTML = transferencias.length ? transferencias.join('') : '<div><span>Todo está saldado</span><strong>0,00 €</strong></div>';
+    Object.keys(saldos).forEach(function(nombre){
+      var saldo = saldos[nombre];
+      var clase = saldo > .009 ? 'positivo' : saldo < -.009 ? 'negativo' : '';
+      $('#balanceGastos').insertAdjacentHTML('beforeend', '<div class="'+clase+'"><span>Balance de '+esc(nombre)+'</span><strong>'+importeEuro(saldo)+'</strong></div>');
+    });
+  }
+
+  function pintarTareas(hogar){
+    var dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    $('#calendarioTareas').innerHTML = hogar.tareas.slice().sort(function(a,b){ return Number(a.dia)-Number(b.dia); }).map(function(tarea){
+      return '<div class="conv-fila"><span>'+dias[Number(tarea.dia)]+': '+esc(tarea.nombre)+'<br><small>Responsable: '+esc(tarea.responsable)+'</small></span><strong>Semanal</strong></div>';
+    }).join('') || '<div class="conv-nota">Añade una tarea para completar el calendario de esta vivienda.</div>';
+    programarAvisos(hogar);
+  }
+
+  function pintarConvivencia(){
+    var aceptados = coincidenciasAceptadas();
+    if (!aceptados.length) return;
+    var selector = $('#hogarSeleccionado');
+    selector.innerHTML = aceptados.map(function(match){ return '<option value="'+esc(match.id)+'">'+esc(match.titulo || match.host)+'</option>'; }).join('');
+    selector.value = hogarActualId;
+    var hogar = hogarActivo();
+    if (!hogar) return;
+    $('#preferenciaLimpieza').textContent = preferenciaLimpiezaTexto(hogar.preferenciaLimpieza);
+    $('#sugerenciaTareas').textContent = preferenciaLimpiezaTexto(hogar.preferenciaLimpieza);
+    pintarMiembros(hogar);
+    pintarGastos(hogar);
+    pintarTareas(hogar);
+  }
+
+  function programarAvisos(hogar){
+    recordatorioTimers.forEach(clearTimeout);
+    recordatorioTimers = [];
+    if (!hogar.recordatorios || !('Notification' in window) || Notification.permission !== 'granted') return;
+    hogar.tareas.forEach(function(tarea){
+      var proximo = new Date();
+      proximo.setHours(9, 0, 0, 0);
+      var diferencia = (Number(tarea.dia) - proximo.getDay() + 7) % 7;
+      proximo.setDate(proximo.getDate() + diferencia);
+      if (proximo.getTime() <= Date.now()) proximo.setDate(proximo.getDate() + 7);
+      var temporizador = setTimeout(function(){
+        new Notification('Tarea del hogar: ' + tarea.nombre, { body:'Hoy le toca a ' + tarea.responsable + ' · ' + $('#hogarSeleccionado').selectedOptions[0].textContent });
+        programarAvisos(hogar);
+      }, proximo.getTime() - Date.now());
+      recordatorioTimers.push(temporizador);
+    });
+  }
+
+  /* =========================================================
+     LOGIN
+     ========================================================= */
+  function initLogin(){
+    // Selección de avatar
+    var cont = $('#avatares');
+    cont.addEventListener('click', function(e){
+      var b = e.target.closest('button');
+      if (!b || !b.dataset.av) return;
+      avatarSeleccionado = b.dataset.av;
+      var todos = cont.querySelectorAll('button');
+      for (var i=0;i<todos.length;i++) todos[i].classList.toggle('sel', todos[i] === b);
+    });
+
+    // Botón entrar
+    $('#btnEntrar').addEventListener('click', entrar);
+
+    // Enter en los inputs
+    $('#inTelefono').addEventListener('input', function(){
+      this.value = this.value.replace(/\D/g, '');
+    });
+    $('#inTelefono').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); $('#inEmail').focus(); }
+    });
+    $('#inEmail').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); $('#inNombre').focus(); }
+    });
+    $('#inNombre').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); entrar(); }
+    });
+  }
+
+  function entrar(){
+    var tel = $('#inTelefono').value.trim();
+    var email = $('#inEmail').value.trim();
+    var nom = $('#inNombre').value.trim();
+    var msg = $('#loginMsg');
+
+    if (!tel){ msg.textContent = 'Introduce tu teléfono'; $('#inTelefono').focus(); return; }
+    if (tel.replace(/\D/g,'').length < 6){ msg.textContent = 'El teléfono parece muy corto'; $('#inTelefono').focus(); return; }
+    if (!email){ msg.textContent = 'Introduce tu correo electrónico'; $('#inEmail').focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = 'El correo no tiene un formato válido'; $('#inEmail').focus(); return; }
+    if (!nom){ msg.textContent = 'Introduce tu nombre'; $('#inNombre').focus(); return; }
+
+    msg.textContent = '';
+    usuarioActual = { telefono: tel, email: email, nombre: nom, avatar: avatarSeleccionado, desde: Date.now() };
+    guardar('pm_user', usuarioActual);
+    arrancarApp();
+    toast('¡Hola, ' + nom + '! 👋');
+  }
+
+  function cerrarSesion(){
+    if (!confirm('¿Quieres volver a la pantalla de inicio para cambiar de cuenta?')) return;
+    usuarioActual = null;
+    borrar('pm_user');
+    sessionStorage.removeItem('pm_onboarding_user');
+    sessionStorage.removeItem('pm_matches_entry');
+    window.location.href = 'main.html';
+  }
+
+  /* =========================================================
+     ARRANQUE DE LA APP
+     ========================================================= */
+  function arrancarApp(){
+    $('#app').classList.add('visible');
+
+    // Pintar avatar en el botón de perfil y en el modal
+    $('#btnPerfil').textContent = usuarioActual.avatar;
+    $('#matchYo').textContent = usuarioActual.avatar;
+
+    // Construir pila: publicados + ejemplos, sin los ya matcheados
+    var yaMatcheados = {};
+    matches.forEach(function(m){ yaMatcheados[m.id] = true; });
+
+    rechazados.forEach(function(id){ yaMatcheados[id] = true; });
+    catalogoPila = publicados.concat(EJEMPLOS).filter(function(it){
+      return !yaMatcheados[it.id];
+    });
+    var precioMaximo = catalogoPila.reduce(function(maximo, item){ return Math.max(maximo, Number(item.precio) || 0); }, 0);
+    var controlPrecio = $('#precioMaximo');
+    controlPrecio.max = String(Math.max(2000, Math.ceil(precioMaximo / 100) * 100));
+    controlPrecio.value = controlPrecio.max;
+
+    // Limpiar cartas antiguas del DOM
+    var viejas = document.querySelectorAll('#pila .carta');
+    for (var i=0;i<viejas.length;i++) viejas[i].remove();
+    cartasDOM = {};
+
+    filtrarOfertas();
+    pintarChats();
+    actualizarPunto();
+    actualizarAccesoConvivencia();
+  }
+
+  /* =========================================================
+     PINTAR PILA
+     ========================================================= */
+  function crearCarta(item){
+    var esResi = item.tipo === 'Residencia';
+    var el = document.createElement('article');
+    el.className = 'carta';
+    el.setAttribute('data-id', item.id);
+
+    var tagsHtml = '';
+    if (item.tags && item.tags.length){
+      tagsHtml = item.tags.map(function(t){ return '<span>'+esc(t)+'</span>'; }).join('');
+    }
+
+    el.innerHTML =
+      '<div class="foto" style="background:linear-gradient(140deg,'+item.grad[0]+','+item.grad[1]+')">' +
+        '<span class="em">'+item.emoji+'</span>' +
+        '<span class="etiqueta'+(esResi?' resi':'')+'">'+esc(item.tipo)+'</span>' +
+      '</div>' +
+      '<div class="cuerpo">' +
+        '<div class="fila">' +
+          '<h3>'+esc(item.titulo)+'</h3>' +
+          '<div class="precio">'+esc(precioTexto(item))+'</div>' +
+        '</div>' +
+        '<p class="ubicacion">📍 '+esc(item.barrio)+', '+esc(item.ciudad)+' · '+Number(item.habitaciones || 1)+' hab.</p>' +
+        '<p class="desc">'+esc(item.desc)+'</p>' +
+        '<div class="tags">'+tagsHtml+'</div>' +
+        '<p class="extra">'+esc(item.extra)+'</p>' +
+        '<div class="acciones-lista">' +
+          '<button class="btn-lista-rechazar" type="button" data-accion-lista="rechazar" data-id="'+esc(item.id)+'">✕ Rechazar</button>' +
+          '<button class="btn-lista-aceptar" type="button" data-accion-lista="aceptar" data-id="'+esc(item.id)+'">✓ Aceptar</button>' +
+        '</div>' +
+      '</div>';
+
+    return el;
+  }
+
+  function pintarPila(){
+    var cont = $('#pila');
+    var vacio = $('#vacio');
+
+    // Quitar cartas que ya no están en la pila
+    var existentes = cont.querySelectorAll('.carta');
+    for (var i=0;i<existentes.length;i++){
+      var id = existentes[i].getAttribute('data-id');
+      var sigue = false;
+      for (var j=0;j<pila.length;j++) if (pila[j].id === id){ sigue = true; break; }
+      if (!sigue){ existentes[i].remove(); delete cartasDOM[id]; }
+    }
+
+    // Crear cartas nuevas
+    for (var k=0;k<pila.length;k++){
+      var it = pila[k];
+      if (!cartasDOM[it.id]){
+        var el = crearCarta(it);
+        cartasDOM[it.id] = el;
+        cont.appendChild(el);
+      }
+    }
+
+    // Posicionar
+    for (var m=0;m<pila.length;m++){
+      var item = pila[m];
+      var carta = cartasDOM[item.id];
+      if (!carta) continue;
+      if (m === 0){
+        carta.classList.add('arriba');
+        carta.style.zIndex = '1000';
+        carta.style.transform = '';
+        carta.style.opacity = '1';
+      } else {
+        carta.classList.remove('arriba');
+        carta.style.zIndex = String(1000 - m);
+        var d = Math.min(m, 3);
+        carta.style.transform = 'translateY('+(d*12)+'px) scale('+(1 - d*0.045)+')';
+        carta.style.opacity = m > 3 ? '0' : '1';
+      }
+    }
+
+    // Estado vacío
+    if (pila.length === 0){
+      vacio.classList.add('visible');
+      $('#acciones').style.display = 'none';
+    } else {
+      vacio.classList.remove('visible');
+      $('#acciones').style.display = $('#vista-descubrir').classList.contains('modo-lista') ? 'none' : 'flex';
+    }
+
+    $('#pista').textContent = pila.length + ' ' + (pila.length === 1 ? 'opción disponible' : 'opciones disponibles');
+    actualizarMarcadoresMapa();
+  }
+
+  function cambiarModoDescubrir(modo){
+    if (animando) return;
+    if (modo === 'mapa' && !iniciarMapa()){
+      toast('No se pudo cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.');
+      return;
+    }
+    modoDescubrir = modo;
+    $('#vista-descubrir').classList.toggle('modo-lista', modo === 'lista');
+    $('#vista-descubrir').classList.toggle('modo-mapa', modo === 'mapa');
+    $('#btnModoUna').setAttribute('aria-pressed', modo === 'una' ? 'true' : 'false');
+    $('#btnModoTodas').setAttribute('aria-pressed', modo === 'lista' ? 'true' : 'false');
+    $('#btnModoMapa').setAttribute('aria-pressed', modo === 'mapa' ? 'true' : 'false');
+    pintarPila();
+    if (modo === 'mapa') setTimeout(function(){ mapaDescubrir.invalidateSize(); }, 100);
+  }
+
+  /* =========================================================
+     SWIPE (táctil + ratón)
+     ========================================================= */
+  function initSwipe(){
+    var pilaEl = $('#pila');
+
+    var arrastrando = false;
+    var cartaActual = null;
+    var itemActual = null;
+    var inicioX = 0, inicioY = 0, dx = 0, dy = 0;
+
+    function punto(e){
+      if (e.touches && e.touches.length) return { x:e.touches[0].clientX, y:e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches.length) return { x:e.changedTouches[0].clientX, y:e.changedTouches[0].clientY };
+      return { x:e.clientX, y:e.clientY };
+    }
+
+    function empezar(e){
+      if (animando || $('#vista-descubrir').classList.contains('modo-lista')) return;
+      var target = e.target.closest ? e.target.closest('.carta') : null;
+      if (!target || !target.classList.contains('arriba')) return;
+      var id = target.getAttribute('data-id');
+      var item = null;
+      for (var i=0;i<pila.length;i++) if (pila[i].id === id){ item = pila[i]; break; }
+      if (!item) return;
+
+      arrastrando = true;
+      cartaActual = target;
+      itemActual = item;
+      var p = punto(e);
+      inicioX = p.x; inicioY = p.y; dx = 0; dy = 0;
+      cartaActual.style.transition = 'none';
+    }
+
+    function mover(e){
+      if (!arrastrando) return;
+      var p = punto(e);
+      dx = p.x - inicioX;
+      dy = p.y - inicioY;
+      cartaActual.style.transform = 'translate('+dx+'px,'+dy+'px) rotate('+(dx/22)+'deg)';
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function soltar(){
+      if (!arrastrando) return;
+      arrastrando = false;
+      cartaActual.style.transition = '';
+
+      if (Math.abs(dx) > 90){
+        swipe(itemActual, dx > 0 ? 'like' : 'nope', dy);
+      } else {
+        cartaActual.style.transform = '';
+      }
+      cartaActual = null; itemActual = null;
+      dx = 0; dy = 0;
+    }
+
+    // Listeners
+    pilaEl.addEventListener('touchstart', empezar, {passive:true});
+    pilaEl.addEventListener('touchmove', mover, {passive:false});
+    pilaEl.addEventListener('touchend', soltar);
+    pilaEl.addEventListener('touchcancel', soltar);
+
+    // Ratón (escritorio)
+    pilaEl.addEventListener('mousedown', function(e){
+      empezar(e);
+      if (arrastrando){
+        function onMove(ev){ mover(ev); }
+        function onUp(){ soltar(); document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      }
+    });
+  }
+
+  /* =========================================================
+     ACCIÓN DE SWIPE
+     ========================================================= */
+  function swipe(item, direccion, dy){
+    var carta = cartasDOM[item.id];
+    if (!carta || animando) return;
+    animando = true;
+
+    var signo = direccion === 'like' ? 1 : -1;
+    carta.classList.remove('arriba');
+    carta.style.transition = 'transform .35s ease-out, opacity .35s ease-out';
+    carta.style.transform = 'translate('+(signo*620)+'px,'+(dy||0)+'px) rotate('+(signo*28)+'deg)';
+    carta.style.opacity = '0';
+
+    var hayMatch = direccion === 'like' && Math.random() < 0.5;
+
+    setTimeout(function(){
+      if (carta.parentNode) carta.parentNode.removeChild(carta);
+      delete cartasDOM[item.id];
+
+      var idx = pila.indexOf(item);
+      if (idx > -1) pila.splice(idx, 1);
+      catalogoPila = catalogoPila.filter(function(disponible){ return disponible.id !== item.id; });
+      pintarPila();
+
+      animando = false;
+
+      if (hayMatch){
+        crearMatch(item);
+        mostrarModalMatch(item);
+        if (navigator.vibrate) try { navigator.vibrate(80); } catch(_){}
+      }
+    }, 380);
+  }
+
+  /* =========================================================
+     MATCHES Y CHATS
+     ========================================================= */
+  function crearMatch(item){
+    if (decisionesMatch[item.id] === 'rechazado' || rechazados.indexOf(item.id) !== -1) return;
+    // Evitar duplicados
+    for (var i=0;i<matches.length;i++) if (matches[i].id === item.id) return;
+
+    matches.push(item);
+    guardar('pm_matches', matches);
+
+    // Saludo inicial automático
+    if (!chats[item.id]){
+      chats[item.id] = [{
+        de: 'ellos',
+        texto: '¡Hola! Soy ' + item.host + ' 👋 Me alegra que te interese «' + item.titulo + '». ¿Quieres que te cuente más o quedamos para verlo?',
+        ts: Date.now(),
+        leido: false
+      }];
+      guardar('pm_chats', chats);
+    }
+
+    pintarChats();
+    actualizarPunto();
+  }
+
+  function mostrarModalMatch(item){
+    if (!usuarioActual || !usuarioActual.encuesta){
+      matchPendiente = item;
+      return;
+    }
+    $('#matchNombre').textContent = item.host;
+    var av = $('#matchAv');
+    av.textContent = item.emoji;
+    av.style.background = 'linear-gradient(140deg,' + item.grad[0] + ',' + item.grad[1] + ')';
+    $('#modalMatch').classList.add('visible');
+    $('#modalMatch').setAttribute('data-match', item.id);
+  }
+
+  function pintarChats(){
+    var cont = $('#listaChats');
+    if (matches.length === 0){
+      cont.innerHTML =
+        '<div class="vacio-chats">' +
+          '<div class="em">💫</div>' +
+          '<p>Todavía no tienes matches.<br>¡Sigue deslizando!</p>' +
+        '</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i=0;i<matches.length;i++){
+      var m = matches[i];
+      var arr = chats[m.id] || [];
+      var ultimo = arr.length ? arr[arr.length-1] : null;
+      var noLeidos = 0;
+      for (var k=0;k<arr.length;k++) if (arr[k].de === 'ellos' && !arr[k].leido) noLeidos++;
+
+      var preview = ultimo
+        ? (ultimo.de === 'yo' ? 'Tú: ' : '') + ultimo.texto
+        : 'Pulsa para abrir la conversación';
+
+      html +=
+        '<div class="match-item" data-id="'+esc(m.id)+'">' +
+          '<div class="match-av" style="background:linear-gradient(140deg,'+m.grad[0]+','+m.grad[1]+')">' +
+            m.emoji +
+            (noLeidos ? '<span class="no-leido">'+noLeidos+'</span>' : '') +
+          '</div>' +
+          '<div class="match-info">' +
+            '<strong>'+esc(m.host)+'</strong>' +
+            '<span>'+esc(m.titulo)+' · '+esc(precioTexto(m))+'</span>' +
+            '<span class="preview">'+esc(preview)+'</span>' +
+          '</div>' +
+          '<button class="mini" type="button">Chat</button>' +
+        '</div>';
+    }
+    cont.innerHTML = html;
+  }
+
+  function actualizarPunto(){
+    var n = 0;
+    for (var id in chats){
+      if (!chats.hasOwnProperty(id)) continue;
+      var arr = chats[id];
+      for (var i=0;i<arr.length;i++) if (arr[i].de === 'ellos' && !arr[i].leido) n++;
+    }
+    var p = $('#puntoNoLeidos');
+    if (n > 0){ p.style.display = 'flex'; p.textContent = n; }
+    else p.style.display = 'none';
+  }
+
+  /* =========================================================
+     CHAT
+     ========================================================= */
+  function abrirChat(matchId){
+    var match = null;
+    for (var i=0;i<matches.length;i++) if (matches[i].id === matchId){ match = matches[i]; break; }
+    if (!match) return;
+
+    chatActualId = matchId;
+    var av = $('#chatAv');
+    av.textContent = match.emoji;
+    av.style.background = 'linear-gradient(140deg,' + match.grad[0] + ',' + match.grad[1] + ')';
+    $('#chatNombre').textContent = match.host;
+    $('#chatSub').textContent = match.titulo + ' · ' + match.ciudad;
+    actualizarAccionesMatch();
+
+    // Marcar como leídos
+    var arr = chats[matchId] || [];
+    for (var k=0;k<arr.length;k++) if (arr[k].de === 'ellos') arr[k].leido = true;
+    guardar('pm_chats', chats);
+    actualizarPunto();
+
+    pintarChat();
+    $('#chat').classList.add('visible');
+    setTimeout(function(){ $('#chatInput').focus(); }, 150);
+  }
+
+  function cerrarChat(){
+    $('#chat').classList.remove('visible');
+    chatActualId = null;
+    pintarChats();
+    actualizarPunto();
+  }
+
+  function actualizarAccionesMatch(){
+    var decision = decisionesMatch[chatActualId] || '';
+    var aceptar = $('#chatAceptar');
+    var rechazar = $('#chatRechazar');
+    aceptar.disabled = !!decision;
+    rechazar.disabled = !!decision;
+    aceptar.setAttribute('aria-pressed', decision === 'aceptado' ? 'true' : 'false');
+    rechazar.setAttribute('aria-pressed', decision === 'rechazado' ? 'true' : 'false');
+    aceptar.title = decision ? 'Decisión definitiva: ' + decision : 'Aceptar definitivamente este match';
+    rechazar.title = decision ? 'Decisión definitiva: ' + decision : 'Rechazar definitivamente este match';
+  }
+
+  function decidirMatch(decision){
+    if (!chatActualId || decisionesMatch[chatActualId]) return;
+    var matchId = chatActualId;
+    if (decision === 'rechazado'){
+      if (!confirm('Rechazar este match es definitivo y la conversación se eliminará. ¿Quieres continuar?')) return;
+      decisionesMatch[matchId] = 'rechazado';
+      if (rechazados.indexOf(matchId) === -1) rechazados.push(matchId);
+      matches = matches.filter(function(match){ return match.id !== matchId; });
+      delete chats[matchId];
+      guardar('pm_matches', matches);
+      guardar('pm_rejected', rechazados);
+      guardar('pm_chats', chats);
+      guardar('pm_match_decisions', decisionesMatch);
+      $('#chat').classList.remove('visible');
+      chatActualId = null;
+      pintarChats();
+      actualizarPunto();
+      toast('Match rechazado definitivamente');
+      return;
+    }
+    if (!confirm('Aceptar este match es definitivo y habilitará las herramientas de convivencia. ¿Quieres continuar?')) return;
+    decisionesMatch[matchId] = 'aceptado';
+    guardar('pm_match_decisions', decisionesMatch);
+    actualizarAccionesMatch();
+    pintarChat();
+    activarAccesoConvivencia(matchId);
+    toast('Match aceptado definitivamente');
+  }
+
+  function pintarChat(){
+    if (!chatActualId) return;
+    var arr = chats[chatActualId] || [];
+    var estado = decisionesMatch[chatActualId] === 'aceptado' ? 'Match aceptado definitivamente · La convivencia está activa' : 'Match pendiente · Acepta o rechaza para decidir definitivamente';
+    var html = '<div class="chat-aviso">🔒 '+estado+'</div>';
+    for (var i=0;i<arr.length;i++){
+      var m = arr[i];
+      var clase = m.de === 'yo' ? 'yo' : 'otro';
+      html += '<div class="burbuja '+clase+'">' +
+                esc(m.texto) +
+                '<span class="hora">'+hora(m.ts)+'</span>' +
+              '</div>';
+    }
+    var cuerpo = $('#chatCuerpo');
+    cuerpo.innerHTML = html;
+    cuerpo.scrollTop = cuerpo.scrollHeight;
+  }
+
+  function enviarMensaje(){
+    if (!chatActualId) return;
+    var input = $('#chatInput');
+    var texto = input.value.trim();
+    if (!texto) return;
+
+    if (!chats[chatActualId]) chats[chatActualId] = [];
+    chats[chatActualId].push({ de:'yo', texto:texto, ts:Date.now(), leido:true });
+    guardar('pm_chats', chats);
+    input.value = '';
+    pintarChat();
+
+    var idConversacion = chatActualId;
+
+    // Indicador "escribiendo..."
+    var cuerpo = $('#chatCuerpo');
+    var indicador = document.createElement('div');
+    indicador.className = 'burbuja escribiendo';
+    indicador.id = 'indicadorEscribiendo';
+    indicador.innerHTML = '<span class="punto-typing"></span><span class="punto-typing"></span><span class="punto-typing"></span>';
+    cuerpo.appendChild(indicador);
+    cuerpo.scrollTop = cuerpo.scrollHeight;
+
+    // Respuesta automática
+    setTimeout(function(){
+      var ind = document.getElementById('indicadorEscribiendo');
+      if (ind) ind.remove();
+
+      if (!chats[idConversacion]) return;
+
+      var respuestas = [
+        '¡Genial! ¿Cuándo te vendría bien verlo? 😊',
+        'Sí, todavía está disponible. ¿Te paso más fotos?',
+        'Perfecto, avísame cuando quieras y lo cuadramos.',
+        'Buena pregunta, te cuento por aquí 👇',
+        'Me parece bien, ¿prefieres entre semana o finde?',
+        '¡Qué bien! ¿Vienes solo/a o con alguien?'
+      ];
+      var respuesta = respuestas[Math.floor(Math.random() * respuestas.length)];
+      chats[idConversacion].push({
+        de:'ellos', texto:respuesta, ts:Date.now(),
+        leido: chatActualId === idConversacion
+      });
+      guardar('pm_chats', chats);
+
+      if (chatActualId === idConversacion) pintarChat();
+      pintarChats();
+      actualizarPunto();
+    }, 1200 + Math.random() * 900);
+  }
+
+  /* =========================================================
+     NAVEGACIÓN ENTRE VISTAS
+     ========================================================= */
+  function cambiarVista(nombre){
+    if (nombre === 'chats' && (!usuarioActual || !usuarioActual.encuesta)){
+      toast('Completa tu perfil para ver tus matches');
+      return;
+    }
+    if (nombre === 'convivencia' && !coincidenciasAceptadas().length){
+      toast('Acepta un match para activar las herramientas de convivencia');
+      return;
+    }
+    var tabs = document.querySelectorAll('#tabbar button');
+    for (var i=0;i<tabs.length;i++) tabs[i].classList.toggle('activa', tabs[i].getAttribute('data-vista') === nombre);
+
+    var vistas = document.querySelectorAll('.vista');
+    for (var j=0;j<vistas.length;j++) vistas[j].classList.toggle('activa', vistas[j].id === 'vista-' + nombre);
+
+    if (nombre === 'chats') pintarChats();
+    if (nombre === 'convivencia') pintarConvivencia();
+  }
+
+  /* =========================================================
+     INICIALIZACIÓN
+     ========================================================= */
+  function init(){
+    initSwipe();
+
+    $('#btnModoUna').addEventListener('click', function(){ cambiarModoDescubrir('una'); });
+    $('#btnModoTodas').addEventListener('click', function(){ cambiarModoDescubrir('lista'); });
+    $('#btnModoMapa').addEventListener('click', function(){ cambiarModoDescubrir('mapa'); });
+    $('#btnFiltros').addEventListener('click', function(){
+      var panel = $('#panelFiltros');
+      panel.hidden = !panel.hidden;
+      $('#filtrosBackdrop').hidden = panel.hidden;
+      this.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      actualizarContadorFiltros();
+    });
+    $('#filtrosBackdrop').addEventListener('click', cerrarPanelFiltros);
+    $('#btnCerrarFiltros').addEventListener('click', cerrarPanelFiltros);
+    $('#btnLimpiarFiltros').addEventListener('click', function(){
+      $('#busquedaZona').value = '';
+      $('#precioMaximo').value = $('#precioMaximo').max;
+      $('#filtroTipo').value = '';
+      $('#filtroHabitaciones').value = '0';
+      $('#radioBusqueda').value = '3';
+      radioBusquedaKm = 3;
+      solicitudCercania++;
+      ubicacionUsuario = null;
+      if (capaRadioBusqueda && mapaDescubrir) mapaDescubrir.removeLayer(capaRadioBusqueda);
+      capaRadioBusqueda = null;
+      $('#btnCercaDeMi').textContent = '◎ Cerca de mí';
+      filtrarOfertas();
+    });
+    $('#btnVerResultados').addEventListener('click', cerrarPanelFiltros);
+    $('#busquedaZona').addEventListener('input', filtrarOfertas);
+    $('#precioMaximo').addEventListener('input', filtrarOfertas);
+    $('#filtroTipo').addEventListener('change', filtrarOfertas);
+    $('#filtroHabitaciones').addEventListener('change', filtrarOfertas);
+    $('#radioBusqueda').addEventListener('change', function(){
+      radioBusquedaKm = Number(this.value);
+      if (ubicacionUsuario) dibujarRadioBusqueda();
+      filtrarOfertas();
+    });
+    $('#btnCercaDeMi').addEventListener('click', activarCercania);
+    $('#btnCentrarResultados').addEventListener('click', centrarResultadosMapa);
+    $('#pila').addEventListener('click', function(e){
+      var button = e.target.closest('[data-accion-lista]');
+      if (button && modoDescubrir === 'lista' && !animando){
+        var accionItem = pila.find(function(item){ return String(item.id) === button.getAttribute('data-id'); });
+        if (accionItem) swipe(accionItem, button.getAttribute('data-accion-lista') === 'aceptar' ? 'like' : 'nope', 0);
+        return;
+      }
+      if (modoDescubrir !== 'lista' || animando) return;
+      var carta = e.target.closest('.carta');
+      if (!carta) return;
+      var itemSeleccionado = pila.find(function(item){ return String(item.id) === carta.getAttribute('data-id'); });
+      if (itemSeleccionado) mostrarMapaPara(itemSeleccionado);
+    });
+    $('#mapaResultados').addEventListener('click', function(e){
+      var resultado = e.target.closest('[data-mapa-id]');
+      if (!resultado) return;
+      var item = pila.find(function(disponible){ return String(disponible.id) === resultado.getAttribute('data-mapa-id'); });
+      if (item) seleccionarMarcadorMapa(item.id, true);
+    });
+    // Tabs
+    var tabs = document.querySelectorAll('#tabbar button');
+    for (var i=0;i<tabs.length;i++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          cambiarVista(btn.getAttribute('data-vista'));
+        });
+      })(tabs[i]);
+    }
+
+    // Botones like / pass
+    $('#btnSi').addEventListener('click', function(){
+      if (pila.length && !animando) swipe(pila[0], 'like');
+    });
+    $('#btnNo').addEventListener('click', function(){
+      if (pila.length && !animando) swipe(pila[0], 'nope');
+    });
+
+    // Reiniciar pila
+    $('#btnReiniciar').addEventListener('click', function(){
+      // Quitar del DOM
+      var viejas = document.querySelectorAll('#pila .carta');
+      for (var i=0;i<viejas.length;i++) viejas[i].remove();
+      cartasDOM = {};
+      var noDisponibles = {};
+      matches.forEach(function(match){ noDisponibles[match.id] = true; });
+      rechazados.forEach(function(id){ noDisponibles[id] = true; });
+      catalogoPila = publicados.concat(EJEMPLOS).filter(function(item){ return !noDisponibles[item.id]; });
+      filtrarOfertas();
+    });
+
+    // Modal match
+    $('#matchChat').addEventListener('click', function(){
+      var id = $('#modalMatch').getAttribute('data-match');
+      $('#modalMatch').classList.remove('visible');
+      if (id) abrirChat(id);
+    });
+    $('#matchCerrar').addEventListener('click', function(){
+      $('#modalMatch').classList.remove('visible');
+    });
+    $('#modalMatch').addEventListener('click', function(e){
+      if (e.target === $('#modalMatch')) $('#modalMatch').classList.remove('visible');
+    });
+
+    // Chat
+    $('#chatVolver').addEventListener('click', cerrarChat);
+    $('#chatAceptar').addEventListener('click', function(){ decidirMatch('aceptado'); });
+    $('#chatRechazar').addEventListener('click', function(){ decidirMatch('rechazado'); });
+    $('#chatEnviar').addEventListener('click', enviarMensaje);
+    $('#chatInput').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); enviarMensaje(); }
+    });
+
+    // Abrir chat desde la lista
+    $('#listaChats').addEventListener('click', function(e){
+      var item = e.target.closest('.match-item');
+      if (!item) return;
+      var id = item.getAttribute('data-id');
+      if (id) abrirChat(id);
+    });
+
+    $('#hogarSeleccionado').addEventListener('change', function(){
+      hogarActualId = this.value;
+      crearHogar(matches.find(function(match){ return match.id === hogarActualId; }));
+      guardar('pm_active_household', hogarActualId);
+      pintarConvivencia();
+    });
+    $('#formConviviente').addEventListener('submit', function(e){
+      e.preventDefault();
+      var hogar = hogarActivo();
+      var input = $('#nombreConviviente');
+      var nombre = input.value.trim();
+      if (!hogar || !nombre || hogar.miembros.some(function(miembro){ return miembro.toLowerCase() === nombre.toLowerCase(); })) return;
+      hogar.miembros.push(nombre);
+      guardarHogares();
+      input.value = '';
+      pintarConvivencia();
+    });
+    $('#formGasto').addEventListener('submit', function(e){
+      e.preventDefault();
+      var form = this;
+      var hogar = hogarActivo();
+      if (!hogar || !form.reportValidity()) return;
+      hogar.gastos.push({ id:'g-'+Date.now(), concepto:$('#gastoConcepto').value.trim(), importe:Number($('#gastoImporte').value), pagador:$('#gastoPagador').value, participantes:hogar.miembros.slice(), fecha:Date.now() });
+      guardarHogares();
+      form.reset();
+      pintarConvivencia();
+    });
+    $('#formTarea').addEventListener('submit', function(e){
+      e.preventDefault();
+      var form = this;
+      var hogar = hogarActivo();
+      if (!hogar || !form.reportValidity()) return;
+      hogar.tareas.push({ id:'t-'+Date.now(), nombre:$('#tareaNombre').value.trim(), dia:Number($('#tareaDia').value), responsable:$('#tareaResponsable').value });
+      guardarHogares();
+      form.reset();
+      pintarConvivencia();
+    });
+    $('#repartirTareas').addEventListener('click', function(){
+      var hogar = hogarActivo();
+      if (!hogar || !hogar.miembros.length) return;
+      hogar.tareas.forEach(function(tarea, index){ tarea.responsable = hogar.miembros[index % hogar.miembros.length]; });
+      guardarHogares();
+      pintarConvivencia();
+      toast('Tareas repartidas equitativamente');
+    });
+    $('#activarAvisos').addEventListener('click', function(){
+      var hogar = hogarActivo();
+      if (!hogar || !('Notification' in window)){ toast('Este navegador no admite notificaciones'); return; }
+      Notification.requestPermission().then(function(permiso){
+        if (permiso !== 'granted'){ toast('No se concedió permiso para los recordatorios'); return; }
+        hogar.recordatorios = true;
+        guardarHogares();
+        pintarConvivencia();
+        toast('Recordatorios activados para esta vivienda');
+      });
+    });
+
+    // Cerrar sesión / cambiar de cuenta
+    $('#btnPerfil').addEventListener('click', cerrarSesion);
+    $('#btnCambiarCuenta').addEventListener('click', cerrarSesion);
+
+    var perfil = null;
+    try {
+      perfil = JSON.parse(sessionStorage.getItem('pm_onboarding_user') || 'null');
+    } catch(e){}
+    var accesoPermitido = sessionStorage.getItem('pm_matches_entry') === '1';
+    sessionStorage.removeItem('pm_matches_entry');
+    if (!accesoPermitido){
+      window.location.replace('main.html');
+      return;
+    }
+    if (!perfil || perfil.rol !== 'inquilino' || !perfil.nombre || !perfil.telefono || !perfil.email || !perfil.verificacionInquilino){
+      window.location.replace('main.html');
+      return;
+    }
+    if (!perfil.encuesta){
+      window.location.replace('encuesta.html');
+      return;
+    }
+    usuarioActual = perfil;
+    guardar('pm_user', usuarioActual);
+    arrancarApp();
+  }
+
+  // Esperar a que el DOM esté listo
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+</script>
+</body>
+</html>
